@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Architecture & Design Patterns Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        .studio-grid {
+            background-size: 24px 24px;
+            background-image:
+                linear-gradient(to right, rgba(30, 41, 59, 0.45) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(30, 41, 59, 0.45) 1px, transparent 1px);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #090d16; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        @keyframes pulseFlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.4); }
+            50% { transform: scale(1.03); box-shadow: 0 0 18px 2px rgba(56, 189, 248, 0.25); }
+        }
+        .active-step {
+            animation: pulseFlow 1.2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#090d16] text-slate-100">
+
+    <!-- EN-TÊTE PRINCIPAL -->
+    <header class="bg-[#111827]/95 border-b border-[#1e293b] px-4 py-2.5 flex items-center justify-between gap-3 sticky top-0 z-40 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <button id="btn-mobile-sidebar" class="lg:hidden p-2 rounded-lg bg-[#090d16] border border-[#1e293b] text-slate-300 hover:text-white cursor-pointer" title="Navigation">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/35 flex items-center justify-center text-indigo-400 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-2 1m2-1l-2-1m2 1v2.5M14 4l-2-1-2 1M4 7l2-1M4 7l2 1M4 7v2.5M12 21l-2-1m2 1l2-1m-2 1v-2.5M6 18l-2-1v-2.5M18 18l2-1v-2.5"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-sm sm:text-base tracking-tight text-white">Architecture & Design Patterns Lab</h1>
+                    <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">Software Architect Studio</span>
+                </div>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Simulateur interactif des architectures logicielles & patterns GoF</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span class="hidden md:inline-block font-mono text-[11px] text-slate-400 bg-[#090d16] border border-[#1e293b] px-2.5 py-1 rounded-lg">
+                10 Patterns Interactifs
+            </span>
+            <button id="btn-reset-pattern" class="px-3 py-1.5 rounded-lg bg-[#090d16] hover:bg-slate-800 border border-[#1e293b] text-xs font-medium text-slate-300 transition cursor-pointer">
+                ↺ Réinitialiser
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTENEUR PRINCIPAL -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- BARRE LATÉRALE DE NAVIGATION -->
+        <aside id="sidebar" class="w-72 bg-[#111827] border-r border-[#1e293b] flex flex-col shrink-0 z-30 fixed lg:static inset-y-0 left-0 top-[57px] lg:top-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 overflow-y-auto">
+            <div class="p-3 border-b border-[#1e293b] flex items-center justify-between">
+                <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Catalogue des Patterns</span>
+                <span class="text-[11px] font-mono text-indigo-400">01 — 10</span>
+            </div>
+            <nav id="pattern-nav-list" class="p-2.5 space-y-1 flex-1"></nav>
+        </aside>
+
+        <!-- ESPACE CENTRAL -->
+        <main class="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4">
+            <div class="max-w-6xl mx-auto space-y-4">
+
+                <!-- 1. EN-TÊTE DU PATTERN -->
+                <section class="bg-[#111827] border border-[#1e293b] rounded-xl p-4">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span id="pat-num" class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/35 font-mono text-xs font-bold">01</span>
+                                <span id="pat-cat" class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Architectural</span>
+                                <h2 id="pat-title" class="text-base sm:text-lg font-bold text-white">MVC (Model - View - Controller)</h2>
+                            </div>
+                            <p id="pat-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- 2. PANNEAU DE CONTRÔLES INTERACTIFS -->
+                    <div id="pat-controls" class="mt-3 pt-3 border-t border-[#1e293b] flex flex-wrap items-center gap-2.5"></div>
+                </section>
+
+                <!-- 3. SCÈNE DE SIMULATION VISUELLE ANIMÉE -->
+                <section id="pat-stage" class="bg-[#111827] border border-[#1e293b] rounded-xl p-4 studio-grid min-h-[340px] flex flex-col justify-between relative overflow-hidden"></section>
+
+                <!-- 4. TABLEAU DE BORD EN DIRECT (KPIs + TRACE/CODE + FICHE COMPROMIS) -->
+                <section id="pat-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></section>
+
+                <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- Visualiseur de Code & Trace d'Exécution Pas-à-Pas -->
+                    <div class="lg:col-span-7 bg-[#111827] border border-[#1e293b] rounded-xl p-4 flex flex-col justify-between space-y-3">
+                        <div class="flex items-center justify-between border-b border-[#1e293b] pb-2">
+                            <span class="text-xs font-mono font-bold text-sky-400">TRACE D'EXÉCUTION & CODE LIVE</span>
+                            <span id="trace-badge" class="text-[10px] font-mono text-slate-400">Runtime Inspector</span>
+                        </div>
+                        <pre id="pat-code" class="bg-[#090d16] border border-[#1e293b] rounded-lg p-3 font-mono text-[11px] text-slate-200 overflow-x-auto leading-relaxed"></pre>
+                        <div id="pat-trace" class="bg-[#090d16] border border-[#1e293b] rounded-lg p-3 font-mono text-[11px] space-y-1 max-h-40 overflow-y-auto"></div>
+                    </div>
+
+                    <!-- Fiche Quand l'utiliser / Compromis -->
+                    <div id="pat-theory" class="lg:col-span-5 bg-[#111827] border border-[#1e293b] rounded-xl p-4 space-y-3"></div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * ARCHITECTURE & DESIGN PATTERNS LAB — MOTEUR DES 10 SIMULATEURS
+         * ============================================================================
+         */
+
+        const PATTERNS = [
+            {
+                id: 'mvc',
+                num: '01',
+                title: 'MVC (Model - View - Controller)',
+                category: 'Architectural',
+                catColor: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+                desc: 'Sépare l’application en trois responsabilités distinctes : les données et règles métier (Model), l’interface utilisateur (View) et le routage des actions utilisateur (Controller).',
+                whenToUse: 'Applications web classiques côté serveur (Rails, Laravel, Django, Spring MVC) ou interfaces desktop nécessitant une séparation claire entre logique métier et affichage.',
+                tradeoffs: 'Dans le MVC classique, la View peut devenir fortement couplée au Model (observation directe). Les variantes MVP (Presenter) et MVVM (ViewModel + Data-Binding) réduisent ce couplage pour faciliter les tests unitaires UI.',
+                code: `// Flux MVC vs MVVM
+class CartController {
+  handleAction(action, payload) {
+    if (!this.validate(payload)) return;
+    this.cartModel.applyChange(action, payload); // 1. MàJ Model
+  }
+}
+class CartModel extends Observable {
+  applyChange(action, item) {
+    this.items.push(item);
+    this.notifyObservers(this.items); // 2. Notifie la View
+  }
+}`
+            },
+            {
+                id: 'microservices',
+                num: '02',
+                title: 'Microservices vs Monolithe',
+                category: 'Distribué',
+                catColor: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                desc: 'Compare une base de code unifiée déployée en un seul bloc (appels en mémoire ultra-rapides) à un ensemble de services autonomes communicant par réseau (RPC/HTTP) avec isolation des pannes.',
+                whenToUse: 'Grandes équipes indépendantes, domaines métier complexes nécessitant un déploiement et un scaling différencié (ex: scaler uniquement Orders lors d’un pic).',
+                tradeoffs: 'Le Monolithe offre une latence interne quasi nulle (~0.1 ms) et des transactions ACID simples, mais une panne critique fait tomber tout le système. Les Microservices isolent les pannes mais ajoutent de la latence réseau et de la complexité distribuée.',
+                code: `// Monolithe : appel en mémoire (0.1 ms)
+const order = orderModule.create(userId, items);
+
+// Microservices : appel réseau via API Gateway (15-40 ms)
+const auth = await http.post('http://auth-svc/verify', token);
+const stock = await http.post('http://inventory-svc/reserve', items);
+const order = await http.post('http://orders-svc/create', { auth, stock });`
+            },
+            {
+                id: 'event_driven',
+                num: '03',
+                title: 'Event-Driven Architecture (Pub/Sub)',
+                category: 'Distribué',
+                catColor: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                desc: 'Découple totalement les producteurs d’événements des consommateurs via un Event Bus central : un service publie un fait passé sans savoir qui l’écoute.',
+                whenToUse: 'Workflows asynchrones extensibles (e-commerce, IoT, notifications, audit) où de nouveaux services doivent réagir aux événements sans modifier le producteur.',
+                tradeoffs: 'Extensibilité maximale (Open/Closed à l’échelle système), mais le flux global devient plus difficile à tracer et nécessite une gestion rigoureuse de l’idempotence.',
+                code: `// Producteur totalement découplé des abonnés
+class OrderService {
+  createOrder(order) {
+    db.save(order);
+    eventBus.publish('OrderCreated', { orderId: order.id, total: order.total });
+  }
+}
+// Abonnés branchés dynamiquement sur l'Event Bus
+eventBus.subscribe('OrderCreated', emailService.sendConfirmation);
+eventBus.subscribe('OrderCreated', loyaltyService.addPoints);`
+            },
+            {
+                id: 'clean_arch',
+                num: '04',
+                title: 'Clean Architecture (Ports & Adapters)',
+                category: 'Architectural',
+                catColor: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+                desc: 'Organise le logiciel en cercles concentriques régis par la Dependency Rule : les dépendances pointent uniquement vers l’intérieur (le Domaine métier pur), jamais vers les frameworks ou bases de données.',
+                whenToUse: 'Logiciels critiques à longue durée de vie (fintech, santé, ERP) où les règles métier doivent survivre aux changements de base de données, de framework web ou de prestataire externe.',
+                tradeoffs: 'Testabilité unitaire exceptionnelle (sans DB ni serveur HTTP), mais demande davantage d’interfaces (Ports) et de mappers (DTO) au démarrage du projet.',
+                code: `// Port défini dans le cœur Domaine (aucune dépendance SQL)
+interface OrderRepositoryPort { save(order: Order): Promise<void>; }
+
+// Use Case pur (dépend uniquement de l'interface Port)
+class PlaceOrderUseCase {
+  constructor(private repo: OrderRepositoryPort) {}
+  execute(cmd) { return this.repo.save(new Order(cmd)); }
+}
+// Adapter externe interchangeable à chaud : PostgresAdapter ou InMemoryAdapter`
+            },
+            {
+                id: 'cqrs',
+                num: '05',
+                title: 'CQRS (Command Query Responsibility Segregation)',
+                category: 'Architectural',
+                catColor: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+                desc: 'Sépare le modèle d’écriture (Commands : validation métier stricte, base normalisée) du modèle de lecture (Queries : vues matérialisées dénormalisées ultra-rapides).',
+                whenToUse: 'Systèmes à forte asymétrie lecture/écriture (tableaux de bord analytiques, catalogues e-commerce, réseaux sociaux) où les requêtes complexes ralentissent les transactions.',
+                tradeoffs: 'Permet d’optimiser et de scaler séparément lectures et écritures, mais introduit une cohérence éventuelle (Eventual Consistency) pendant la projection asynchrone.',
+                code: `// Command Side (Écriture normalisée)
+commandBus.dispatch(new UpdatePriceCommand(productId, 129));
+// -> Écrit dans WriteDB puis émet PriceUpdatedEvent
+
+// Query Side (Lecture dénormalisée instantanée)
+queryBus.ask(new GetProductCatalogViewQuery(categoryId));
+// -> Lit directement la ReadView pré-calculée (2 ms)`
+            },
+            {
+                id: 'observer',
+                num: '06',
+                title: 'Observer Pattern (GoF)',
+                category: 'GoF • Comportemental',
+                catColor: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                desc: 'Définit une relation un-à-plusieurs entre un Sujet (Subject) et des Observateurs (Observers) : dès que l’état du Sujet change, tous les abonnés actifs sont automatiquement notifiés.',
+                whenToUse: 'Widgets réactifs, stations météo, flux boursiers (tickers), systèmes de notifications internes et gestion d’état UI.',
+                tradeoffs: 'Permet d’ajouter ou retirer des observateurs à chaud sans modifier le Subject. Attention aux fuites mémoire (Lapsed Listener) si un observateur oublie d’appeler detach().',
+                code: `class StockTicker {
+  observers = new Set();
+  attach(obs) { this.observers.add(obs); }
+  detach(obs) { this.observers.delete(obs); }
+  setPrice(price) {
+    this.price = price;
+    this.observers.forEach(obs => obs.update(this.price));
+  }
+}`
+            },
+            {
+                id: 'strategy',
+                num: '07',
+                title: 'Strategy Pattern (GoF)',
+                category: 'GoF • Comportemental',
+                catColor: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+                desc: 'Encapsule une famille d’algorithmes interchangeables derrière une interface commune et permet de changer d’algorithme dynamiquement à l’exécution (Runtime) sans conditionnels if/else.',
+                whenToUse: 'Passerelles de paiement (CB, PayPal, Crypto, Apple Pay), calcul d’itinéraires GPS, algorithmes de compression ou règles de tarification.',
+                tradeoffs: 'Élimine les blocs conditionnels monolithiques et respecte le principe Open/Closed, au prix d’une multiplication de petites classes de stratégie.',
+                code: `class CheckoutProcessor {
+  constructor(strategy) { this.strategy = strategy; }
+  setStrategy(strategy) { this.strategy = strategy; } // Changement Runtime
+  checkout(amount) {
+    return this.strategy.pay(amount); // Polymorphisme pur (0 if/else)
+  }
+}`
+            },
+            {
+                id: 'factory_singleton',
+                num: '08',
+                title: 'Factory Method & Singleton (GoF)',
+                category: 'GoF • Créationnel',
+                catColor: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+                desc: 'Singleton garantit qu’une classe ne possède qu’une seule instance globale partagée. Factory Method délègue l’instanciation d’objets concrets à une fabrique selon un paramètre.',
+                whenToUse: 'Singleton : pools de connexions DB, gestionnaires de configuration. Factory : création de connecteurs (Email, SMS, Push) ou parseurs (JSON, XML, CSV).',
+                tradeoffs: 'La Factory découple le client des constructeurs concrets. Le Singleton économise la mémoire mais introduit un état global qu’il faut savoir mocker en test.',
+                code: `// Singleton (Thread-Safe)
+class DatabaseConnection {
+  static instance = null;
+  static getInstance() {
+    if (!this.instance) this.instance = new DatabaseConnection('0x7FA8B1');
+    return this.instance;
+  }
+}
+// Factory Method
+class NotificationFactory {
+  static create(type) {
+    return { EMAIL: new EmailNotif(), SMS: new SmsNotif(), PUSH: new PushNotif() }[type];
+  }
+}`
+            },
+            {
+                id: 'decorator',
+                num: '09',
+                title: 'Decorator Pattern (GoF)',
+                category: 'GoF • Structurel',
+                catColor: 'bg-pink-500/15 text-pink-300 border-pink-500/30',
+                desc: 'Attache dynamiquement des responsabilités supplémentaires à un objet en l’enveloppant dans des couches successives (middlewares / wrappers) sans modifier sa classe d’origine.',
+                whenToUse: 'Middlewares HTTP (Logging, Auth JWT, Compression Gzip, Chiffrement TLS), flux I/O (BufferedReader) ou personnalisation de produits.',
+                tradeoffs: 'Alternative souple à l’héritage statique (évite l’explosion combinatoire de sous-classes), mais une pile de nombreux décorateurs complique le débogage pas-à-pas.',
+                code: `// Empilement dynamique (en couches d'oignon)
+let handler = new CoreApiHandler();
+handler = new AuthDecorator(handler);
+handler = new LoggingDecorator(handler);
+handler = new CompressionDecorator(handler);
+
+const response = handler.handle(request); // Traverse toutes les couches`
+            },
+            {
+                id: 'saga',
+                num: '10',
+                title: 'Saga Pattern (Transactions Distribuées)',
+                category: 'Distribué',
+                catColor: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                desc: 'Gère la cohérence des données à travers plusieurs microservices sans verrou distribué (2PC) en découpant la transaction en étapes locales reliées par des transactions compensatoires en cas d’échec.',
+                whenToUse: 'Processus métier multi-services (Commande -> Stock -> Paiement -> Livraison) où chaque service possède sa propre base de données privée.',
+                tradeoffs: 'Maintient une haute disponibilité sans blocage global, mais exige d’écrire explicitement une action d’annulation (Compensation) idempotente pour chaque étape.',
+                code: `// Saga Orchestrée avec Compensation automatique
+try {
+  await orderSvc.create();     // Étape 1 (Comp: cancelOrder)
+  await inventorySvc.reserve();// Étape 2 (Comp: releaseStock)
+  await paymentSvc.charge();   // Étape 3 -> ÉCHEC !
+  await shippingSvc.schedule();// Étape 4
+} catch (err) {
+  await inventorySvc.releaseStock(); // Compensation N-1
+  await orderSvc.cancelOrder();      // Compensation N-2
+}`
+            }
+        ];
+
+        // ÉTAT GLOBAL DES 10 SIMULATEURS
+        const state = {
+            activeId: 'mvc',
+            traceLogs: [],
+            mvc: {
+                variant: 'MVC', // MVC | MVVM
+                activeStep: -1, // 0:User, 1:Controller/VM, 2:Model, 3:View
+                cartCount: 2,
+                filter: 'Tous',
+                userName: 'Alice Dev',
+                renders: 1
+            },
+            micro: {
+                arch: 'MICROSERVICES', // MONOLITH | MICROSERVICES
+                ordersScale: 1, // 1 à 4 replicas
+                crashedService: null, // null | 'orders' | 'payment' | 'inventory'
+                monoInstances: 1,
+                monoCrashed: false,
+                totalReqs: 0,
+                successReqs: 0,
+                lastLatency: 0
+            },
+            eda: {
+                publishedCount: 0,
+                deliveredEvents: 0,
+                lastEvent: null,
+                subscribers: [
+                    { id: 'email', name: 'Email Service', events: ['OrderCreated', 'PaymentSucceeded'], active: true, received: 0, color: '#38bdf8' },
+                    { id: 'analytics', name: 'Analytics Service', events: ['OrderCreated', 'PaymentSucceeded', 'StockLow'], active: true, received: 0, color: '#a78bfa' },
+                    { id: 'loyalty', name: 'Loyalty Points', events: ['PaymentSucceeded'], active: true, received: 0, color: '#34d399' },
+                    { id: 'warehouse', name: 'Warehouse Alerts', events: ['OrderCreated', 'StockLow'], active: false, received: 0, color: '#fbbf24' }
+                ]
+            },
+            clean: {
+                inAdapter: 'REST API (JSON)', // REST API (JSON) | GraphQL | CLI
+                dbAdapter: 'PostgreSQL', // PostgreSQL | In-Memory Mock
+                payAdapter: 'Stripe Gateway', // Stripe Gateway | Sandbox Stub
+                domainExecutions: 0,
+                activeRing: -1
+            },
+            cqrs: {
+                syncDelayMs: 1200,
+                writePrice: 100,
+                readPrice: 100,
+                pendingSyncs: 0,
+                writeCount: 0,
+                readCount: 0,
+                staleReads: 0
+            },
+            observer: {
+                price: 142.50,
+                notificationsSent: 0,
+                observers: [
+                    { id: 'mobile', name: 'MobileWidget', active: true, lastVal: '142.50 €', updates: 0 },
+                    { id: 'alert', name: 'AlertSystem (>160€)', active: true, lastVal: 'OK', updates: 0 },
+                    { id: 'logger', name: 'AuditLogger', active: true, lastVal: '142.50 €', updates: 0 },
+                    { id: 'chart', name: 'ChartRenderer', active: false, lastVal: 'Détaché', updates: 0 }
+                ]
+            },
+            strategy: {
+                selected: 'CREDIT_CARD', // CREDIT_CARD | PAYPAL | CRYPTO | APPLE_PAY
+                amount: 200,
+                txCount: 0,
+                totalFees: 0
+            },
+            fs: {
+                singletonAddr: null,
+                singletonCalls: 0,
+                singletonInits: 0,
+                factoryType: 'EMAIL',
+                factoryLog: []
+            },
+            decorator: {
+                layers: ['LOGGING', 'AUTH'], // LOGGING, AUTH, COMPRESSION, ENCRYPTION
+                activeForward: -1,
+                activeBackward: -1,
+                runs: 0
+            },
+            saga: {
+                status: 'IDLE', // IDLE | RUNNING | COMPENSATING | COMPLETED | ROLLED_BACK
+                failAtStep: 0, // 0 = aucun échec, 2 = Payment, 3 = Shipping
+                steps: [
+                    { name: '1. Créer Commande', comp: 'Annuler Commande', state: 'PENDING' },
+                    { name: '2. Réserver Stock', comp: 'Libérer Stock', state: 'PENDING' },
+                    { name: '3. Débiter Paiement', comp: 'Rembourser Client', state: 'PENDING' },
+                    { name: '4. Planifier Livraison', comp: 'Annuler Expédition', state: 'PENDING' }
+                ],
+                completedSagas: 0,
+                compensatedSagas: 0
+            }
+        };
+
+        // ============================================================================
+        // INITIALISATION & NAVIGATION
+        // ============================================================================
+        function init() {
+            renderSidebar();
+            document.getElementById('btn-mobile-sidebar').onclick = () => {
+                document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            };
+            document.getElementById('btn-reset-pattern').onclick = () => {
+                resetCurrentPattern();
+                selectPattern(state.activeId);
+            };
+            selectPattern('mvc');
+        }
+
+        function renderSidebar() {
+            const nav = document.getElementById('pattern-nav-list');
+            nav.innerHTML = PATTERNS.map(p => {
+                const active = p.id === state.activeId;
+                return `
+                    <button data-id="${p.id}" class="pat-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 transition cursor-pointer border ${
+                        active
+                            ? 'bg-indigo-500/15 border-indigo-500/45 text-white shadow-sm'
+                            : 'bg-transparent border-transparent text-slate-400 hover:bg-[#090d16] hover:text-slate-200'
+                    }">
+                        <span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded ${active ? 'bg-indigo-500 text-white' : 'bg-[#090d16] text-slate-400 border border-[#1e293b]'}">${p.num}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-semibold truncate ${active ? 'text-indigo-300' : 'text-slate-200'}">${p.title}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${p.category}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            nav.querySelectorAll('.pat-btn').forEach(btn => {
+                btn.onclick = () => {
+                    selectPattern(btn.dataset.id);
+                    document.getElementById('sidebar').classList.add('-translate-x-full');
+                };
+            });
+        }
+
+        function addTrace(msg, type = 'info') {
+            const colors = {
+                info: 'text-sky-300',
+                ok: 'text-emerald-400',
+                warn: 'text-amber-300',
+                err: 'text-rose-400'
+            };
+            const time = new Date().toLocaleTimeString('fr-FR', { hour12: false });
+            state.traceLogs.unshift({ time, msg, color: colors[type] || colors.info });
+            if (state.traceLogs.length > 12) state.traceLogs.pop();
+            renderTraceBox();
+        }
+
+        function renderTraceBox() {
+            const box = document.getElementById('pat-trace');
+            if (!box) return;
+            box.innerHTML = state.traceLogs.length === 0
+                ? '<div class="text-slate-500">En attente d’une interaction utilisateur...</div>'
+                : state.traceLogs.map(t => `<div class="${t.color}"><span class="text-slate-500">[${t.time}]</span> ${t.msg}</div>`).join('');
+        }
+
+        function setKPIs(list) {
+            document.getElementById('pat-kpis').innerHTML = list.map(k => `
+                <div class="bg-[#111827] border border-[#1e293b] rounded-xl px-3.5 py-2.5">
+                    <div class="text-[11px] text-slate-400">${k.label}</div>
+                    <div class="font-mono font-bold text-sm sm:text-base ${k.color} mt-0.5">${k.value}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectPattern(id) {
+            state.activeId = id;
+            state.traceLogs = [];
+            renderSidebar();
+
+            const p = PATTERNS.find(item => item.id === id);
+            document.getElementById('pat-num').textContent = p.num;
+            document.getElementById('pat-cat').textContent = p.category;
+            document.getElementById('pat-cat').className = `px-2 py-0.5 rounded text-[11px] font-mono font-semibold border ${p.catColor}`;
+            document.getElementById('pat-title').textContent = p.title;
+            document.getElementById('pat-desc').textContent = p.desc;
+            document.getElementById('pat-code').textContent = p.code;
+            renderTraceBox();
+
+            document.getElementById('pat-theory').innerHTML = `
+                <div class="text-xs font-mono font-bold text-indigo-400 border-b border-[#1e293b] pb-2">FICHE ARCHITECTURALE</div>
+                <div class="space-y-1">
+                    <div class="text-xs font-bold text-emerald-400">Quand l’utiliser ?</div>
+                    <p class="text-xs text-slate-300 leading-relaxed">${p.whenToUse}</p>
+                </div>
+                <div class="space-y-1">
+                    <div class="text-xs font-bold text-amber-400">Compromis (Trade-offs)</div>
+                    <p class="text-xs text-slate-300 leading-relaxed">${p.tradeoffs}</p>
+                </div>
+            `;
+
+            const renderers = {
+                mvc: renderMVC,
+                microservices: renderMicroservices,
+                event_driven: renderEventDriven,
+                clean_arch: renderCleanArch,
+                cqrs: renderCQRS,
+                observer: renderObserver,
+                strategy: renderStrategy,
+                factory_singleton: renderFactorySingleton,
+                decorator: renderDecorator,
+                saga: renderSaga
+            };
+            renderers[id]();
+        }
+
+        function resetCurrentPattern() {
+            const id = state.activeId;
+            if (id === 'mvc') { state.mvc.activeStep = -1; state.mvc.cartCount = 2; state.mvc.filter = 'Tous'; state.mvc.renders = 1; }
+            if (id === 'microservices') { state.micro.ordersScale = 1; state.micro.crashedService = null; state.micro.monoInstances = 1; state.micro.monoCrashed = false; state.micro.totalReqs = 0; state.micro.successReqs = 0; }
+            if (id === 'event_driven') { state.eda.publishedCount = 0; state.eda.deliveredEvents = 0; state.eda.lastEvent = null; state.eda.subscribers.forEach(s => s.received = 0); }
+            if (id === 'clean_arch') { state.clean.domainExecutions = 0; state.clean.activeRing = -1; }
+            if (id === 'cqrs') { state.cqrs.writePrice = 100; state.cqrs.readPrice = 100; state.cqrs.pendingSyncs = 0; state.cqrs.writeCount = 0; state.cqrs.readCount = 0; state.cqrs.staleReads = 0; }
+            if (id === 'observer') { state.observer.price = 142.50; state.observer.notificationsSent = 0; state.observer.observers.forEach(o => o.updates = 0); }
+            if (id === 'strategy') { state.strategy.txCount = 0; state.strategy.totalFees = 0; }
+            if (id === 'factory_singleton') { state.fs.singletonAddr = null; state.fs.singletonCalls = 0; state.fs.singletonInits = 0; state.fs.factoryLog = []; }
+            if (id === 'decorator') { state.decorator.layers = ['LOGGING', 'AUTH']; state.decorator.runs = 0; state.decorator.activeForward = -1; state.decorator.activeBackward = -1; }
+            if (id === 'saga') {
+                state.saga.status = 'IDLE'; state.saga.completedSagas = 0; state.saga.compensatedSagas = 0;
+                state.saga.steps.forEach(s => s.state = 'PENDING');
+            }
+        }
+
+        // ============================================================================
+        // 01. MVC (MODEL - VIEW - CONTROLLER) vs MVVM
+        // ============================================================================
+        window.triggerMvcAction = function(actionName) {
+            const m = state.mvc;
+            m.activeStep = 0;
+            addTrace(`1. User déclenche "${actionName}"`, 'info');
+            updateMvcStage();
+
+            setTimeout(() => {
+                m.activeStep = 1;
+                addTrace(`2. ${m.variant === 'MVC' ? 'Controller' : 'ViewModel'} valide la requête utilisateur`, 'info');
+                updateMvcStage();
+            }, 350);
+
+            setTimeout(() => {
+                m.activeStep = 2;
+                if (actionName === 'Ajouter au panier') m.cartCount++;
+                if (actionName === 'Filtrer produits') m.filter = m.filter === 'Tous' ? 'En Stock' : 'Tous';
+                if (actionName === 'Mettre à jour profil') m.userName = m.userName === 'Alice Dev' ? 'Alice Architect' : 'Alice Dev';
+                addTrace(`3. Model met à jour l’état métier & notifie (${m.variant === 'MVC' ? 'Observer Event' : 'Two-Way Data Binding'})`, 'warn');
+                updateMvcStage();
+            }, 750);
+
+            setTimeout(() => {
+                m.activeStep = 3;
+                m.renders++;
+                addTrace(`4. View re-rend l’interface UI (Render #${m.renders})`, 'ok');
+                updateMvcStage();
+            }, 1150);
+
+            setTimeout(() => {
+                m.activeStep = -1;
+                updateMvcStage();
+            }, 1700);
+        };
+
+        function renderMVC() {
+            const m = state.mvc;
+            document.getElementById('pat-controls').innerHTML = `
+                <div class="flex bg-[#090d16] p-0.5 rounded-lg border border-[#1e293b]">
+                    <button id="mvc-mode-mvc" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${m.variant === 'MVC' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">MVC Classique</button>
+                    <button id="mvc-mode-mvvm" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${m.variant === 'MVVM' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Variante MVVM</button>
+                </div>
+                <button onclick="triggerMvcAction('Ajouter au panier')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">+ Ajouter au panier</button>
+                <button onclick="triggerMvcAction('Filtrer produits')" class="px-3 py-1.5 rounded-lg bg-[#090d16] hover:bg-slate-800 border border-[#1e293b] text-xs text-slate-200 cursor-pointer">Filtrer produits</button>
+                <button onclick="triggerMvcAction('Mettre à jour profil')" class="px-3 py-1.5 rounded-lg bg-[#090d16] hover:bg-slate-800 border border-[#1e293b] text-xs text-slate-200 cursor-pointer">Mettre à jour profil</button>
+            `;
+            document.getElementById('mvc-mode-mvc').onclick = () => { m.variant = 'MVC'; renderMVC(); };
+            document.getElementById('mvc-mode-mvvm').onclick = () => { m.variant = 'MVVM'; renderMVC(); };
+            updateMvcStage();
+        }
+
+        function updateMvcStage() {
+            const m = state.mvc;
+            setKPIs([
+                { label: 'Architecture UI', value: m.variant, color: 'text-indigo-400' },
+                { label: 'Articles Panier (Model)', value: `${m.cartCount} articles`, color: 'text-emerald-400' },
+                { label: 'Filtre / Profil Actif', value: `${m.filter} • ${m.userName}`, color: 'text-sky-400' },
+                { label: 'Rendus View', value: m.renders, color: 'text-amber-400' }
+            ]);
+
+            const stepBox = (stepIdx, title, subtitle, details, borderCol) => `
+                <div class="bg-[#090d16] border-2 ${m.activeStep === stepIdx ? `${borderCol} active-step` : 'border-[#1e293b]'} rounded-xl p-4 flex flex-col justify-between transition">
+                    <div>
+                        <div class="text-[10px] font-mono uppercase text-slate-400">Étape ${stepIdx + 1}</div>
+                        <div class="text-sm font-bold text-white mt-0.5">${title}</div>
+                        <div class="text-[11px] text-slate-400 mt-1">${subtitle}</div>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-[#1e293b] font-mono text-[11px] text-sky-300">${details}</div>
+                </div>
+            `;
+
+            document.getElementById('pat-stage').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 my-auto">
+                    ${stepBox(0, 'User (Utilisateur)', 'Interagit avec les boutons de l’écran', 'Event: click()', 'border-sky-400')}
+                    ${stepBox(1, m.variant === 'MVC' ? 'Controller' : 'ViewModel', m.variant === 'MVC' ? 'Reçoit l’action et pilote le Model' : 'Expose des propriétés observables liées à la View', m.variant === 'MVC' ? 'Couplage View ↔ Model direct' : 'View découplée du Model (Binding)', 'border-indigo-400')}
+                    ${stepBox(2, 'Model (État & DB)', 'Applique les règles métier et persiste', `cart=${m.cartCount}, filter="${m.filter}"`, 'border-amber-400')}
+                    ${stepBox(3, 'View (Interface)', 'Affiche l’état à jour à l’écran', `Profil: ${m.userName} (${m.cartCount})`, 'border-emerald-400')}
+                </div>
+                <div class="text-center font-mono text-xs text-slate-400 pt-3">
+                    ${m.variant === 'MVC'
+                        ? 'Flux MVC : User → Controller → Model → Notification directe → View'
+                        : 'Flux MVVM : User → View ↔ Data-Binding ↔ ViewModel ↔ Model (Testabilité UI maximale)'}
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // 02. MICROSERVICES VS MONOLITHE
+        // ============================================================================
+        window.sendArchTraffic = function(targetType) {
+            const mc = state.micro;
+            mc.totalReqs++;
+
+            if (mc.arch === 'MONOLITH') {
+                if (mc.monoCrashed) {
+                    mc.lastLatency = 0;
+                    addTrace(`MONOLITHE DOWN (503) : Le crash d’un module a paralysé toute l’application !`, 'err');
+                } else {
+                    mc.successReqs++;
+                    const loadFactor = Math.max(1, Math.round(6 / mc.monoInstances));
+                    mc.lastLatency = 4 + loadFactor;
+                    addTrace(`MONOLITHE 200 OK : Appel interne en mémoire (${mc.lastLatency} ms) sur ${mc.monoInstances} instance(s).`, 'ok');
+                }
+            } else {
+                // Microservices : API Gateway -> Auth -> Orders -> (Payment / Inventory)
+                if (mc.crashedService === targetType || (targetType === 'checkout' && mc.crashedService)) {
+                    mc.lastLatency = 35;
+                    addTrace(`MICROSERVICES ISOLATION : Service "${mc.crashedService}" HS, mais le reste de la plateforme (Auth, Catalogue) reste en ligne !`, 'warn');
+                } else {
+                    mc.successReqs++;
+                    const ordersLat = Math.max(6, Math.round(24 / mc.ordersScale));
+                    mc.lastLatency = 12 + ordersLat + 14; // Gateway + Orders + RPC
+                    addTrace(`MICROSERVICES 200 OK : Gateway → Auth → Orders (x${mc.ordersScale}) → RPC (${mc.lastLatency} ms).`, 'ok');
+                }
+            }
+            updateMicroStage();
+        };
+
+        function renderMicroservices() {
+            const mc = state.micro;
+            document.getElementById('pat-controls').innerHTML = `
+                <div class="flex bg-[#090d16] p-0.5 rounded-lg border border-[#1e293b]">
+                    <button id="mc-btn-micro" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${mc.arch === 'MICROSERVICES' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Microservices</button>
+                    <button id="mc-btn-mono" class="px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${mc.arch === 'MONOLITH' ? 'bg-indigo-600 text-white' : 'text-slate-400'}">Monolithe</button>
+                </div>
+                <button onclick="sendArchTraffic('checkout')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                    Simuler Requête Checkout
+                </button>
+                <button id="mc-scale-orders" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-semibold cursor-pointer">
+                    ${mc.arch === 'MICROSERVICES' ? `Scaler Orders (x${mc.ordersScale})` : `Dupliquer Monolithe entier (x${mc.monoInstances})`}
+                </button>
+                <button id="mc-crash-btn" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/35 text-xs font-semibold cursor-pointer">
+                    ${mc.arch === 'MICROSERVICES'
+                        ? (mc.crashedService ? 'Réparer Payment Service' : 'Injecter Panne Payment Service')
+                        : (mc.monoCrashed ? 'Redémarrer Monolithe' : 'Injecter Bug Mémoire (Crash)')}
+                </button>
+            `;
+            document.getElementById('mc-btn-micro').onclick = () => { mc.arch = 'MICROSERVICES'; renderMicroservices(); };
+            document.getElementById('mc-btn-mono').onclick = () => { mc.arch = 'MONOLITH'; renderMicroservices(); };
+            document.getElementById('mc-scale-orders').onclick = () => {
+                if (mc.arch === 'MICROSERVICES') {
+                    mc.ordersScale = mc.ordersScale >= 4 ? 1 : mc.ordersScale + 1;
+                    addTrace(`Scale indépendant : Orders Service passé à ${mc.ordersScale} replica(s) sans toucher aux autres services.`, 'info');
+                } else {
+                    mc.monoInstances = mc.monoInstances >= 4 ? 1 : mc.monoInstances + 1;
+                    addTrace(`Duplication complète : tout le Monolithe (Auth+Orders+Payment+Inventory) dupliqué x${mc.monoInstances}.`, 'warn');
+                }
+                renderMicroservices();
+            };
+            document.getElementById('mc-crash-btn').onclick = () => {
+                if (mc.arch === 'MICROSERVICES') {
+                    mc.crashedService = mc.crashedService ? null : 'payment';
+                    addTrace(mc.crashedService ? 'Panne isolée sur Payment Service !' : 'Payment Service rétabli.', mc.crashedService ? 'err' : 'ok');
+                } else {
+                    mc.monoCrashed = !mc.monoCrashed;
+                    addTrace(mc.monoCrashed ? 'CRASH GLOBAL du processus Monolithique !' : 'Monolithe redémarré.', mc.monoCrashed ? 'err' : 'ok');
+                }
+                renderMicroservices();
+            };
+            updateMicroStage();
+        }
+
+        function updateMicroStage() {
+            const mc = state.micro;
+            const avail = mc.totalReqs > 0 ? Math.round((mc.successReqs / mc.totalReqs) * 100) : 100;
+            setKPIs([
+                { label: 'Architecture Active', value: mc.arch, color: 'text-indigo-400' },
+                { label: 'Latence Moyenne', value: mc.lastLatency ? `${mc.lastLatency} ms` : (mc.arch === 'MONOLITH' ? '~5 ms (RAM)' : '~38 ms (RPC)'), color: mc.arch === 'MONOLITH' ? 'text-emerald-400' : 'text-amber-400' },
+                { label: 'Disponibilité', value: `${avail}%`, color: avail === 100 ? 'text-emerald-400' : 'text-rose-400' },
+                { label: 'Coût Scaling Pic Orders', value: mc.arch === 'MICROSERVICES' ? `${mc.ordersScale} pod(s) ciblé` : `${mc.monoInstances * 4} modules dupliqués`, color: 'text-sky-400' }
+            ]);
+
+            if (mc.arch === 'MONOLITH') {
+                document.getElementById('pat-stage').innerHTML = `
+                    <div class="max-w-xl mx-auto w-full my-auto bg-[#090d16] border-2 ${mc.monoCrashed ? 'border-rose-500' : 'border-sky-500/50'} rounded-2xl p-5 space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold text-sm text-white">Application Monolithique (Processus Unique x${mc.monoInstances})</span>
+                            <span class="font-mono text-xs px-2 py-0.5 rounded ${mc.monoCrashed ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">
+                                ${mc.monoCrashed ? 'CRASHED (503)' : 'RUNNING'}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            ${['Auth Module', 'Orders Module', 'Payment Module', 'Inventory Module'].map(mod => `
+                                <div class="bg-[#111827] border border-[#1e293b] p-3 rounded-xl text-center">
+                                    <div class="text-xs font-bold text-slate-200">${mod}</div>
+                                    <div class="text-[10px] font-mono text-emerald-400 mt-1">Appel mémoire (~0.1ms)</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="bg-[#111827] border border-[#1e293b] p-3 rounded-xl text-center font-mono text-xs text-purple-300">
+                            Base de Données Relationnelle Partagée (Single DB)
+                        </div>
+                    </div>
+                `;
+            } else {
+                const svcs = [
+                    { id: 'auth', name: 'Auth Service', scale: 1, down: false },
+                    { id: 'orders', name: 'Orders Service', scale: mc.ordersScale, down: false },
+                    { id: 'payment', name: 'Payment Service', scale: 1, down: mc.crashedService === 'payment' },
+                    { id: 'inventory', name: 'Inventory Service', scale: 1, down: false }
+                ];
+                document.getElementById('pat-stage').innerHTML = `
+                    <div class="space-y-4 my-auto">
+                        <div class="max-w-md mx-auto bg-[#090d16] border border-indigo-500/50 rounded-xl p-3 text-center">
+                            <div class="text-xs font-bold text-indigo-300">API Gateway (Routage & Agrégation)</div>
+                            <div class="text-[10px] font-mono text-slate-400">Appels réseau REST / gRPC entre services</div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            ${svcs.map(s => `
+                                <div class="bg-[#090d16] border-2 ${s.down ? 'border-rose-500' : 'border-[#1e293b]'} rounded-xl p-3.5 space-y-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs font-bold text-white">${s.name}</span>
+                                        <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">x${s.scale}</span>
+                                    </div>
+                                    <div class="text-[11px] font-mono ${s.down ? 'text-rose-400 font-bold' : 'text-emerald-400'}">
+                                        ${s.down ? '⚠️ HORS LIGNE (Isolé)' : '● Sain • DB dédiée'}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // ============================================================================
+        // 03. EVENT-DRIVEN ARCHITECTURE (PUB/SUB & EVENT BUS)
+        // ============================================================================
+        window.publishDomainEvent = function(eventName) {
+            const eda = state.eda;
+            eda.publishedCount++;
+            eda.lastEvent = eventName;
+            let targets = 0;
+
+            eda.subscribers.forEach(sub => {
+                if (sub.active && sub.events.includes(eventName)) {
+                    sub.received++;
+                    eda.deliveredEvents++;
+                    targets++;
+                }
+            });
+
+            addTrace(`OrderService publie "${eventName}" → Event Bus distribue à ${targets} abonné(s) actif(s).`, 'ok');
+            updateEventDrivenStage();
+        };
+
+        window.toggleEdaSub = function(idx) {
+            const sub = state.eda.subscribers[idx];
+            sub.active = !sub.active;
+            addTrace(`${sub.name} ${sub.active ? 'abonné (subscribe)' : 'débranché (unsubscribe)'} sans modifier OrderService.`, sub.active ? 'info' : 'warn');
+            updateEventDrivenStage();
+        };
+
+        function renderEventDriven() {
+            document.getElementById('pat-controls').innerHTML = `
+                <button onclick="publishDomainEvent('OrderCreated')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">Publier : OrderCreated</button>
+                <button onclick="publishDomainEvent('PaymentSucceeded')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Publier : PaymentSucceeded</button>
+                <button onclick="publishDomainEvent('StockLow')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer">Publier : StockLow</button>
+            `;
+            updateEventDrivenStage();
+        }
+
+        function updateEventDrivenStage() {
+            const eda = state.eda;
+            const activeSubs = eda.subscribers.filter(s => s.active).length;
+            setKPIs([
+                { label: 'Événements Publiés', value: eda.publishedCount, color: 'text-sky-400' },
+                { label: 'Notifications Délivrées', value: eda.deliveredEvents, color: 'text-emerald-400' },
+                { label: 'Abonnés Branchés', value: `${activeSubs} / 4`, color: 'text-indigo-400' },
+                { label: 'Dernier Événement', value: eda.lastEvent || '—', color: 'text-amber-400' }
+            ]);
+
+            document.getElementById('pat-stage').innerHTML = `
+                <div class="space-y-4 my-auto">
+                    <div class="max-w-md mx-auto bg-[#090d16] border border-sky-500/50 rounded-xl p-3.5 text-center">
+                        <div class="text-xs font-bold text-white">Publisher : Order Service</div>
+                        <div class="text-[11px] text-slate-400">Ignore totalement quels services écoutent ses événements</div>
+                    </div>
+
+                    <div class="bg-indigo-500/10 border-2 border-indigo-500/50 rounded-xl p-3 text-center">
+                        <div class="font-mono text-xs font-bold text-indigo-300">EVENT BUS / MESSAGE BROKER (Topics)</div>
+                        <div class="text-[11px] font-mono text-slate-300 mt-0.5">Diffusion asynchrone : ${eda.lastEvent ? `Event("${eda.lastEvent}")` : 'En attente'}</div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        ${eda.subscribers.map((sub, i) => {
+                            const matched = sub.active && eda.lastEvent && sub.events.includes(eda.lastEvent);
+                            return `
+                                <div class="bg-[#090d16] border-2 ${matched ? 'border-emerald-400' : sub.active ? 'border-[#1e293b]' : 'border-[#1e293b] opacity-50'} rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+                                    <div>
+                                        <div class="flex justify-between items-center">
+                                            <span class="text-xs font-bold text-white">${sub.name}</span>
+                                            <span class="font-mono text-xs font-bold text-emerald-400">${sub.received}</span>
+                                        </div>
+                                        <div class="flex flex-wrap gap-1 mt-2">
+                                            ${sub.events.map(ev => `<span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#111827] text-slate-300 border border-[#1e293b]">${ev}</span>`).join('')}
+                                        </div>
+                                    </div>
+                                    <button onclick="toggleEdaSub(${i})" class="w-full py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                                        sub.active ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30' : 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30'
+                                    }">
+                                        ${sub.active ? 'Débrancher (Detach)' : 'Brancher (Subscribe)'}
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // 04. CLEAN ARCHITECTURE / HEXAGONAL (PORTS & ADAPTERS)
+        // ============================================================================
+        window.runCleanUseCase = function() {
+            const cl = state.clean;
+            cl.domainExecutions++;
+            cl.activeRing = 3;
+            addTrace(`Entrée via [${cl.inAdapter}] → Port Entrant`, 'info');
+            updateCleanStage();
+
+            setTimeout(() => { cl.activeRing = 2; updateCleanStage(); }, 300);
+            setTimeout(() => {
+                cl.activeRing = 0;
+                addTrace(`Cœur Domaine exécute PlaceOrderUseCase (0 dépendance externe modifiée !)`, 'ok');
+                updateCleanStage();
+            }, 650);
+            setTimeout(() => {
+                cl.activeRing = 3;
+                addTrace(`Persistance via [${cl.dbAdapter}] & Paiement via [${cl.payAdapter}]`, 'warn');
+                updateCleanStage();
+            }, 1050);
+            setTimeout(() => { cl.activeRing = -1; updateCleanStage(); }, 1600);
+        };
+
+        function renderCleanArch() {
+            const cl = state.clean;
+            document.getElementById('pat-controls').innerHTML = `
+                <select id="cl-in" class="bg-[#090d16] border border-[#1e293b] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    <option ${cl.inAdapter === 'REST API (JSON)' ? 'selected' : ''}>REST API (JSON)</option>
+                    <option ${cl.inAdapter === 'GraphQL' ? 'selected' : ''}>GraphQL</option>
+                    <option ${cl.inAdapter === 'CLI' ? 'selected' : ''}>CLI</option>
+                </select>
+                <select id="cl-db" class="bg-[#090d16] border border-[#1e293b] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    <option ${cl.dbAdapter === 'PostgreSQL' ? 'selected' : ''}>PostgreSQL</option>
+                    <option ${cl.dbAdapter === 'In-Memory Mock' ? 'selected' : ''}>In-Memory Mock</option>
+                </select>
+                <select id="cl-pay" class="bg-[#090d16] border border-[#1e293b] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    <option ${cl.payAdapter === 'Stripe Gateway' ? 'selected' : ''}>Stripe Gateway</option>
+                    <option ${cl.payAdapter === 'Sandbox Stub' ? 'selected' : ''}>Sandbox Stub</option>
+                </select>
+                <button onclick="runCleanUseCase()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer">
+                    Exécuter Use Case Métier
+                </button>
+            `;
+            document.getElementById('cl-in').onchange = e => { cl.inAdapter = e.target.value; addTrace(`Adapter Entrant remplacé par ${cl.inAdapter} — Cœur intact.`, 'info'); updateCleanStage(); };
+            document.getElementById('cl-db').onchange = e => { cl.dbAdapter = e.target.value; addTrace(`Adapter Persistance remplacé par ${cl.dbAdapter} — Cœur intact.`, 'info'); updateCleanStage(); };
+            document.getElementById('cl-pay').onchange = e => { cl.payAdapter = e.target.value; addTrace(`Adapter Paiement remplacé par ${cl.payAdapter} — Cœur intact.`, 'info'); updateCleanStage(); };
+            updateCleanStage();
+        }
+
+        function updateCleanStage() {
+            const cl = state.clean;
+            setKPIs([
+                { label: 'Dependency Rule', value: 'Extérieur → Intérieur', color: 'text-emerald-400' },
+                { label: 'Driving Adapter (Entrée)', value: cl.inAdapter, color: 'text-sky-400' },
+                { label: 'Driven Adapters (Sortie)', value: `${cl.dbAdapter} + ${cl.payAdapter}`, color: 'text-amber-400' },
+                { label: 'Exécutions Domaine Pur', value: cl.domainExecutions, color: 'text-indigo-400' }
+            ]);
+
+            document.getElementById('pat-stage').innerHTML = `
+                <div class="flex flex-col items-center justify-center my-auto py-2">
+                    <!-- Cercle 4 : Frameworks & Drivers -->
+                    <div class="w-full max-w-2xl rounded-2xl border-2 ${cl.activeRing === 3 ? 'border-amber-400' : 'border-slate-700'} bg-[#090d16] p-3.5 transition">
+                        <div class="flex justify-between text-[11px] font-mono text-amber-300 mb-2">
+                            <span>4. Frameworks & Drivers (Adapters Externes)</span>
+                            <span>[${cl.inAdapter}] • [${cl.dbAdapter}] • [${cl.payAdapter}]</span>
+                        </div>
+                        <!-- Cercle 3 : Interface Adapters -->
+                        <div class="rounded-2xl border-2 ${cl.activeRing === 2 ? 'border-sky-400' : 'border-slate-700'} bg-[#111827] p-3.5 transition">
+                            <div class="text-[11px] font-mono text-sky-300 mb-2">3. Interface Adapters (Controllers, Presenters, Repositories Impl)</div>
+                            <!-- Cercle 2 : Use Cases -->
+                            <div class="rounded-2xl border-2 border-indigo-500/50 bg-[#090d16] p-3.5">
+                                <div class="text-[11px] font-mono text-indigo-300 mb-2">2. Application Use Cases & Ports (Interfaces abstraites)</div>
+                                <!-- Cercle 1 : Domain Entities -->
+                                <div class="rounded-xl border-2 ${cl.activeRing === 0 ? 'border-emerald-400 active-step' : 'border-emerald-500/60'} bg-emerald-500/10 p-4 text-center">
+                                    <div class="text-xs font-bold text-emerald-300">1. DOMAIN ENTITIES (Cœur Métier 100% Pur)</div>
+                                    <div class="text-[11px] text-slate-300 mt-1">Règles métier pures • Aucune importation SQL, HTTP ou Framework</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // 05. CQRS (COMMAND QUERY RESPONSIBILITY SEGREGATION)
+        // ============================================================================
+        window.dispatchCqrsCommand = function() {
+            const cq = state.cqrs;
+            cq.writeCount++;
+            cq.writePrice += 15;
+            cq.pendingSyncs++;
+            const targetPrice = cq.writePrice;
+            addTrace(`COMMAND : UpdatePrice(${targetPrice} €) validé dans Write DB (Normalisée). Projection asynchrone en cours (${cq.syncDelayMs}ms)...`, 'warn');
+            updateCqrsStage();
+
+            setTimeout(() => {
+                cq.readPrice = Math.max(cq.readPrice, targetPrice);
+                if (cq.pendingSyncs > 0) cq.pendingSyncs--;
+                addTrace(`EVENT PROJECTION : Read View matérialisée mise à jour à ${cq.readPrice} €.`, 'ok');
+                if (state.activeId === 'cqrs') updateCqrsStage();
+            }, cq.syncDelayMs);
+        };
+
+        window.executeCqrsQuery = function() {
+            const cq = state.cqrs;
+            cq.readCount++;
+            if (cq.readPrice < cq.writePrice) {
+                cq.staleReads++;
+                addTrace(`QUERY (2 ms) : Read View renvoie ${cq.readPrice} € (Cohérence éventuelle : Write DB est déjà à ${cq.writePrice} €).`, 'warn');
+            } else {
+                addTrace(`QUERY (2 ms) : Read View renvoie ${cq.readPrice} € (À jour, 0 jointure SQL requise).`, 'ok');
+            }
+            updateCqrsStage();
+        };
+
+        function renderCQRS() {
+            const cq = state.cqrs;
+            document.getElementById('pat-controls').innerHTML = `
+                <button onclick="dispatchCqrsCommand()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer">
+                    Envoyer Command (Prix +15 €)
+                </button>
+                <button onclick="executeCqrsQuery()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                    Exécuter Query (Lecture Vue)
+                </button>
+                <div class="flex items-center gap-2 bg-[#090d16] border border-[#1e293b] px-3 py-1.5 rounded-lg">
+                    <span class="text-xs text-slate-400">Délai Projection :</span>
+                    <input id="cq-delay" type="range" min="200" max="3000" step="200" value="${cq.syncDelayMs}" class="w-24 accent-indigo-500 cursor-pointer">
+                    <span id="cq-delay-lbl" class="font-mono text-xs text-indigo-300 font-bold">${cq.syncDelayMs} ms</span>
+                </div>
+            `;
+            document.getElementById('cq-delay').oninput = e => {
+                cq.syncDelayMs = parseInt(e.target.value, 10);
+                document.getElementById('cq-delay-lbl').textContent = `${cq.syncDelayMs} ms`;
+            };
+            updateCqrsStage();
+        }
+
+        function updateCqrsStage() {
+            const cq = state.cqrs;
+            setKPIs([
+                { label: 'Write Model (Vérité)', value: `${cq.writePrice} €`, color: 'text-amber-400' },
+                { label: 'Read Model (Vue rapide)', value: `${cq.readPrice} €`, color: cq.readPrice === cq.writePrice ? 'text-emerald-400' : 'text-amber-300' },
+                { label: 'Projections en Transit', value: cq.pendingSyncs, color: 'text-indigo-400' },
+                { label: 'Lectures Eventual Consistency', value: cq.staleReads, color: cq.staleReads > 0 ? 'text-rose-400' : 'text-slate-300' }
+            ]);
+
+            document.getElementById('pat-stage').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-auto">
+                    <!-- Command Side -->
+                    <div class="bg-[#090d16] border-2 border-amber-500/45 rounded-xl p-4 space-y-3">
+                        <div class="text-xs font-bold uppercase text-amber-400">1. Command Pipeline (Écriture)</div>
+                        <div class="bg-[#111827] border border-[#1e293b] p-3 rounded-lg text-xs">
+                            Command Handler → Validation Règles Métier
+                        </div>
+                        <div class="bg-[#111827] border border-amber-500/40 p-3 rounded-lg flex justify-between items-center font-mono text-xs">
+                            <span class="text-slate-300">Write DB (3NF Normalisée)</span>
+                            <span class="font-bold text-amber-400">${cq.writePrice} €</span>
+                        </div>
+                    </div>
+
+                    <!-- Query Side -->
+                    <div class="bg-[#090d16] border-2 border-sky-500/45 rounded-xl p-4 space-y-3">
+                        <div class="text-xs font-bold uppercase text-sky-400">2. Query Pipeline (Lecture Optimisée)</div>
+                        <div class="bg-[#111827] border border-[#1e293b] p-3 rounded-lg text-xs">
+                            Query Handler → Lecture directe sans jointure (~2 ms)
+                        </div>
+                        <div class="bg-[#111827] border border-sky-500/40 p-3 rounded-lg flex justify-between items-center font-mono text-xs">
+                            <span class="text-slate-300">Read View (Dénormalisée)</span>
+                            <span class="font-bold text-sky-400">${cq.readPrice} €</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // 06. OBSERVER PATTERN (GoF)
+        // ============================================================================
+        window.updateObserverSubject = function(newPrice) {
+            const obs = state.observer;
+            obs.price = parseFloat(newPrice);
+            let notified = 0;
+
+            obs.observers.forEach(o => {
+                if (o.active) {
+                    o.updates++;
+                    obs.notificationsSent++;
+                    notified++;
+                    o.lastVal = o.id === 'alert'
+                        ? (obs.price > 160 ? `ALERTE SEUIL (${obs.price.toFixed(2)}€)` : 'Normal')
+                        : `${obs.price.toFixed(2)} €`;
+                }
+            });
+            addTrace(`StockTicker.setPrice(${obs.price.toFixed(2)}€) → notifyObservers() appelé sur ${notified} abonnés.`, 'ok');
+            updateObserverStage();
+        };
+
+        window.toggleGofObserver = function(idx) {
+            const o = state.observer.observers[idx];
+            o.active = !o.active;
+            o.lastVal = o.active ? `${state.observer.price.toFixed(2)} €` : 'Détaché';
+            addTrace(`ticker.${o.active ? 'attach' : 'detach'}(${o.name})`, o.active ? 'info' : 'warn');
+            updateObserverStage();
+        };
+
+        function renderObserver() {
+            const obs = state.observer;
+            document.getElementById('pat-controls').innerHTML = `
+                <div class="flex items-center gap-2.5 bg-[#090d16] border border-[#1e293b] px-3 py-1.5 rounded-lg">
+                    <span class="text-xs text-slate-400">Cours Action (Subject) :</span>
+                    <input id="obs-price-rng" type="range" min="100" max="200" step="2.5" value="${obs.price}" class="w-32 accent-emerald-500 cursor-pointer">
+                    <span id="obs-price-lbl" class="font-mono text-xs text-emerald-400 font-bold">${obs.price.toFixed(2)} €</span>
+                </div>
+                <button id="obs-rand-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">
+                    Simuler Variation Marché
+                </button>
+            `;
+            document.getElementById('obs-price-rng').oninput = e => {
+                document.getElementById('obs-price-lbl').textContent = `${parseFloat(e.target.value).toFixed(2)} €`;
+                updateObserverSubject(e.target.value);
+            };
+            document.getElementById('obs-rand-btn').onclick = () => {
+                const rand = +(110 + Math.random() * 80).toFixed(2);
+                document.getElementById('obs-price-rng').value = rand;
+                document.getElementById('obs-price-lbl').textContent = `${rand.toFixed(2)} €`;
+                updateObserverSubject(rand);
+            };
+            updateObserverStage();
+        }
+
+        function updateObserverStage() {
+            const obs = state.observer;
+            const activeCnt = obs.observers.filter(o => o.active).length;
+            setKPIs([
+                { label: 'État Subject (Prix)', value: `${obs.price.toFixed(2)} €`, color: 'text-emerald-400' },
+                { label: 'Observers Attachés', value: `${activeCnt} / 4`, color: 'text-sky-400' },
+                { label: 'Appels update() Total', value: obs.notificationsSent, color: 'text-indigo-400' },
+                { label: 'Couplage Subject', value: 'Interface IObserver', color: 'text-amber-400' }
+            ]);
+
+            document.getElementById('pat-stage').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-center my-auto">
+                    <!-- Subject -->
+                    <div class="bg-[#090d16] border-2 border-emerald-500/60 rounded-xl p-5 text-center space-y-2">
+                        <div class="text-[10px] font-mono uppercase text-emerald-400">Concrete Subject</div>
+                        <div class="text-base font-bold text-white">StockTicker</div>
+                        <div class="font-mono text-xl font-bold text-emerald-300">${obs.price.toFixed(2)} €</div>
+                        <div class="text-[11px] font-mono text-slate-400">notifyObservers()</div>
+                    </div>
+
+                    <!-- Liste Observers -->
+                    <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${obs.observers.map((o, i) => `
+                            <div class="bg-[#090d16] border ${o.active ? 'border-sky-500/45' : 'border-[#1e293b] opacity-55'} rounded-xl p-3.5 flex flex-col justify-between gap-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-mono text-xs font-bold text-white">${o.name}</span>
+                                    <span class="text-[10px] font-mono text-slate-400">updates: ${o.updates}</span>
+                                </div>
+                                <div class="font-mono text-xs ${o.lastVal.includes('ALERTE') ? 'text-rose-400 font-bold' : 'text-sky-300'}">${o.lastVal}</div>
+                                <button onclick="toggleGofObserver(${i})" class="w-full py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                                    o.active ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30' : 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30'
+                                }">
+                                    ${o.active ? 'detach()' : 'attach()'}
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // 07. STRATEGY PATTERN (GoF)
+        // ============================================================================
+        const STRATEGIES_META = {
+            CREDIT_CARD: { name: 'CreditCardStrategy', feePct: 0.025, delay: '320 ms', desc: 'Validation 3D-Secure + passerelle bancaire' },
+            PAYPAL: { name: 'PayPalStrategy', feePct: 0.034, delay: '480 ms', desc: 'Redirection OAuth + API REST PayPal' },
+            CRYPTO: { name: 'CryptoStrategy', feePct: 0.005, delay: '1400 ms', desc: 'Signature transaction Smart Contract USDC' },
+            APPLE_PAY: { name: 'ApplePayStrategy', feePct: 0.015, delay: '110 ms', desc: 'Token biométrique Secure Enclave instantané' }
+        };
+
+        window.executePaymentStrategy = function() {
+            const st = state.strategy;
+            const meta = STRATEGIES_META[st.selected];
+            const fee = +(st.amount * meta.feePct).toFixed(2);
+            st.txCount++;
+            st.totalFees = +(st.totalFees + fee).toFixed(2);
+            addTrace(`CheckoutProcessor.checkout(${st.amount}€) → délègue à ${meta.name}.pay() [Frais: ${fee}€, Latence: ${meta.delay}]`, 'ok');
+            updateStrategyStage();
+        };
+
+        function renderStrategy() {
+            const st = state.strategy;
+            document.getElementById('pat-controls').innerHTML = `
+                <select id="st-sel" class="bg-[#090d16] border border-[#1e293b] rounded-lg px-3 py-1.5 text-xs text-white">
+                    <option value="CREDIT_CARD" ${st.selected === 'CREDIT_CARD' ? 'selected' : ''}>CreditCardStrategy (2.5% frais)</option>
+                    <option value="PAYPAL" ${st.selected === 'PAYPAL' ? 'selected' : ''}>PayPalStrategy (3.4% frais)</option>
+                    <option value="CRYPTO" ${st.selected === 'CRYPTO' ? 'selected' : ''}>CryptoStrategy (0.5% frais)</option>
+                    <option value="APPLE_PAY" ${st.selected === 'APPLE_PAY' ? 'selected' : ''}>ApplePayStrategy (1.5% frais)</option>
+                </select>
+                <button onclick="executePaymentStrategy()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">
+                    Exécuter Paiement (200 €)
+                </button>
+            `;
+            document.getElementById('st-sel').onchange = e => {
+                st.selected = e.target.value;
+                addTrace(`Runtime swap : processor.setStrategy(new ${STRATEGIES_META[st.selected].name}())`, 'info');
+                updateStrategyStage();
+            };
+            updateStrategyStage();
+        }
+
+        function updateStrategyStage() {
+            const st = state.strategy;
+            const meta = STRATEGIES_META[st.selected];
+            const currentFee = +(st.amount * meta.feePct).toFixed(2);
+
+            setKPIs([
+                { label: 'Stratégie Injectée', value: meta.name, color: 'text-emerald-400' },
+                { label: 'Frais sur 200 €', value: `${currentFee} €`, color: 'text-amber-400' },
+                { label: 'Temps Traitement', value: meta.delay, color: 'text-sky-400' },
+                { label: 'Transactions Exécutées', value: st.txCount, color: 'text-indigo-400' }
+            ]);
+
+            document.getElementById('pat-stage').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-center my-auto">
+                    <div class="bg-[#090d16] border-2 border-indigo-500/50 rounded-xl p-5 text-center space-y-2">
+                        <div class="text-[10px] font-mono uppercase text-indigo-400">Contexte</div>
+                        <div class="text-sm font-bold text-white">CheckoutProcessor</div>
+                        <div class="text-[11px] font-mono text-slate-400">0 bloc if/else dans le code</div>
+                    </div>
+
+                    <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${Object.entries(STRATEGIES_META).map(([key, info]) => {
+                            const active = key === st.selected;
+                            return `
+                                <div class="bg-[#090d16] border-2 ${active ? 'border-emerald-400 active-step' : 'border-[#1e293b] opacity-60'} rounded-xl p-3.5 space-y-1">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-mono text-xs font-bold text-white">${info.name}</span>
+                                        ${active ? '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">ACTIVE</span>' : ''}
+                                    </div>
+                                    <div class="text-[11px] text-slate-400">${info.desc}</div>
+                                    <div class="font-mono text-[11px] text-sky-300 pt-1">Frais: ${(info.feePct * 100).toFixed(1)}% • ${info.delay}</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // 08. FACTORY & SINGLETON PATTERNS (GoF)
+        // ============================================================================
+        window.callSingletonDb = function() {
+            const fs = state.fs;
+            fs.singletonCalls++;
+            if (!fs.singletonAddr) {
+                fs.singletonAddr = '0x7FA8B1';
+                fs.singletonInits++;
+                addTrace(`Singleton : Première requête → Instanciation unique créée à l’adresse ${fs.singletonAddr}.`, 'warn');
+            } else {
+                addTrace(`Singleton : Appel #${fs.singletonCalls} → Réutilisation immédiate de l’instance ${fs.singletonAddr} (0 allocation).`, 'ok');
+            }
+            updateFactorySingletonStage();
+        };
+
+        window.callNotificationFactory = function() {
+            const fs = state.fs;
+            const map = {
+                EMAIL: { cls: 'EmailNotification', proto: 'SMTP / TLS' },
+                SMS: { cls: 'SmsNotification', proto: 'Twilio Gateway' },
+                PUSH: { cls: 'PushNotification', proto: 'FCM / APNs' }
+            };
+            const created = map[fs.factoryType];
+            fs.factoryLog.unshift({ type: fs.factoryType, cls: created.cls, proto: created.proto });
+            if (fs.factoryLog.length > 5) fs.factoryLog.pop();
+            addTrace(`Factory.create("${fs.factoryType}") → retourne instance concrète <${created.cls}> (${created.proto}).`, 'info');
+            updateFactorySingletonStage();
+        };
+
+        function renderFactorySingleton() {
+            const fs = state.fs;
+            document.getElementById('pat-controls').innerHTML = `
+                <button onclick="callSingletonDb()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold cursor-pointer">
+                    Appeler DB.getInstance()
+                </button>
+                <select id="fs-type" class="bg-[#090d16] border border-[#1e293b] rounded-lg px-2.5 py-1.5 text-xs text-white">
+                    <option value="EMAIL" ${fs.factoryType === 'EMAIL' ? 'selected' : ''}>Paramètre : "EMAIL"</option>
+                    <option value="SMS" ${fs.factoryType === 'SMS' ? 'selected' : ''}>Paramètre : "SMS"</option>
+                    <option value="PUSH" ${fs.factoryType === 'PUSH' ? 'selected' : ''}>Paramètre : "PUSH"</option>
+                </select>
+                <button onclick="callNotificationFactory()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                    NotificationFactory.create()
+                </button>
+            `;
+            document.getElementById('fs-type').onchange = e => { fs.factoryType = e.target.value; };
+            updateFactorySingletonStage();
+        }
+
+        function updateFactorySingletonStage() {
+            const fs = state.fs;
+            setKPIs([
+                { label: 'Appels Singleton', value: fs.singletonCalls, color: 'text-purple-400' },
+                { label: 'Instances DB en Mémoire', value: `${fs.singletonInits} max`, color: 'text-emerald-400' },
+                { label: 'Adresse Mémoire Unique', value: fs.singletonAddr || 'Non initialisée', color: 'text-sky-400' },
+                { label: 'Objets Créés (Factory)', value: fs.factoryLog.length, color: 'text-amber-400' }
+            ]);
+
+            document.getElementById('pat-stage').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 my-auto">
+                    <!-- A. Singleton -->
+                    <div class="bg-[#090d16] border border-purple-500/40 rounded-xl p-4 space-y-3">
+                        <div class="text-xs font-bold uppercase text-purple-300">A. Singleton Pattern (Instance Unique)</div>
+                        <div class="bg-[#111827] border border-[#1e293b] rounded-xl p-4 text-center space-y-1.5">
+                            <div class="font-mono text-xs text-slate-400">DatabaseConnection.getInstance()</div>
+                            <div class="font-mono text-lg font-bold ${fs.singletonAddr ? 'text-emerald-400' : 'text-slate-500'}">
+                                ${fs.singletonAddr ? `Instance Active : ${fs.singletonAddr}` : 'null (En attente du 1er appel)'}
+                            </div>
+                            <div class="text-[11px] text-slate-400">${fs.singletonCalls} appels servis par cette même référence</div>
+                        </div>
+                    </div>
+
+                    <!-- B. Factory Method -->
+                    <div class="bg-[#090d16] border border-sky-500/40 rounded-xl p-4 space-y-3">
+                        <div class="text-xs font-bold uppercase text-sky-300">B. Factory Method (Instanciation Découplée)</div>
+                        <div class="space-y-1.5">
+                            ${fs.factoryLog.map(item => `
+                                <div class="bg-[#111827] border border-[#1e293b] px-3 py-2 rounded-lg font-mono text-xs flex justify-between">
+                                    <span class="text-amber-300">create("${item.type}")</span>
+                                    <span class="text-emerald-400">→ new ${item.cls}()</span>
+                                </div>
+                            `).join('')}
+                            ${fs.factoryLog.length === 0 ? '<div class="text-xs text-slate-500 py-8 text-center">Cliquez sur NotificationFactory.create()</div>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================================
+        // 09. DECORATOR PATTERN (GoF)
+        // ============================================================================
+        const DEC_META = {
+            LOGGING: { label: 'LoggingDecorator', ms: 4 },
+            AUTH: { label: 'AuthJWTDecorator', ms: 12 },
+            COMPRESSION: { label: 'GzipCompressionDecorator', ms: 8 },
+            ENCRYPTION: { label: 'TLSEncryptionDecorator', ms: 15 }
+        };
+
+        window.toggleDecoratorLayer = function(key) {
+            const dec = state.decorator;
+            if (dec.layers.includes(key)) dec.layers = dec.layers.filter(l => l !== key);
+            else dec.layers.push(key);
+            updateDecoratorStage();
+        };
+
+        window.runDecoratorPipeline = function() {
+            const dec = state.decorator;
+            dec.runs++;
+            const totalMs = 10 + dec.layers.reduce((acc, k) => acc + DEC_META[k].ms, 0);
+            addTrace(`Aller : Requête traverse [${dec.layers.join(' → ') || 'Core'}] → Cœur HTTP (10ms) → Retour enrichi (${totalMs}ms).`, 'ok');
+            dec.activeForward = 1;
+            updateDecoratorStage();
+            setTimeout(() => { dec.activeForward = -1; updateDecoratorStage(); }, 900);
+        };
+
+        function renderDecorator() {
+            const dec = state.decorator;
+            document.getElementById('pat-controls').innerHTML = `
+                ${Object.entries(DEC_META).map(([k, v]) => `
+                    <button onclick="toggleDecoratorLayer('${k}')" class="px-2.5 py-1.5 rounded-lg text-xs font-mono cursor-pointer border ${
+                        dec.layers.includes(k) ? 'bg-pink-600/25 text-pink-200 border-pink-500/50' : 'bg-[#090d16] text-slate-400 border-[#1e293b]'
+                    }">
+                        ${dec.layers.includes(k) ? '✓' : '+'} ${v.label}
+                    </button>
+                `).join('')}
+                <button onclick="runDecoratorPipeline()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">
+                    Traverser les Couches
+                </button>
+            `;
+            updateDecoratorStage();
+        }
+
+        function updateDecoratorStage() {
+            const dec = state.decorator;
+            const totalMs = 10 + dec.layers.reduce((acc, k) => acc + DEC_META[k].ms, 0);
+            setKPIs([
+                { label: 'Couches Empilées', value: `${dec.layers.length} décorateur(s)`, color: 'text-pink-400' },
+                { label: 'Latence Cumulée', value: `${totalMs} ms`, color: 'text-amber-400' },
+                { label: 'Exécutions Pipeline', value: dec.runs, color: 'text-sky-400' },
+                { label: 'Interface Commune', value: 'IHttpHandler', color: 'text-emerald-400' }
+            ]);
+
+            let nestedHtml = `
+                <div class="rounded-xl border-2 ${dec.activeForward === 1 ? 'border-emerald-400' : 'border-emerald-500/50'} bg-emerald-500/10 p-4 text-center">
+                    <div class="font-mono text-xs font-bold text-emerald-300">CoreApiHandler (Composant de Base • 10 ms)</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">Traite la requête métier centrale</div>
+                </div>
+            `;
+            [...dec.layers].reverse().forEach(k => {
+                const info = DEC_META[k];
+                nestedHtml = `
+                    <div class="rounded-xl border-2 ${dec.activeForward === 1 ? 'border-pink-400' : 'border-pink-500/40'} bg-[#090d16] p-3">
+                        <div class="flex justify-between font-mono text-[11px] text-pink-300 mb-2">
+                            <span>Wrapper : ${info.label}</span>
+                            <span>+${info.ms} ms</span>
+                        </div>
+                        ${nestedHtml}
+                    </div>
+                `;
+            });
+
+            document.getElementById('pat-stage').innerHTML = `
+                <div class="max-w-2xl mx-auto w-full my-auto">${nestedHtml}</div>
+            `;
+        }
+
+        // ============================================================================
+        // 10. SAGA PATTERN (TRANSACTIONS DISTRIBUÉES & COMPENSATIONS)
+        // ============================================================================
+        window.runSagaOrchestration = function() {
+            const sg = state.saga;
+            if (sg.status === 'RUNNING' || sg.status === 'COMPENSATING') return;
+            sg.steps.forEach(s => s.state = 'PENDING');
+            sg.status = 'RUNNING';
+            updateSagaStage();
+
+            let idx = 0;
+            const timer = setInterval(() => {
+                if (sg.failAtStep > 0 && idx === sg.failAtStep) {
+                    // Échec détecté à cette étape -> déclencher compensations inverses !
+                    sg.steps[idx].state = 'FAILED';
+                    sg.status = 'COMPENSATING';
+                    addTrace(`ÉCHEC à l'étape "${sg.steps[idx].name}" → Déclenchement des Transactions Compensatoires en sens inverse !`, 'err');
+                    updateSagaStage();
+                    clearInterval(timer);
+
+                    let compIdx = idx - 1;
+                    const compTimer = setInterval(() => {
+                        if (compIdx < 0) {
+                            clearInterval(compTimer);
+                            sg.status = 'ROLLED_BACK';
+                            sg.compensatedSagas++;
+                            addTrace(`Saga annulée proprement : cohérence globale restaurée sans 2PC.`, 'warn');
+                            updateSagaStage();
+                            return;
+                        }
+                        sg.steps[compIdx].state = 'COMPENSATED';
+                        addTrace(`Compensation exécutée : [${sg.steps[compIdx].comp}]`, 'warn');
+                        updateSagaStage();
+                        compIdx--;
+                    }, 550);
+                    return;
+                }
+
+                sg.steps[idx].state = 'DONE';
+                addTrace(`Étape réussie : ${sg.steps[idx].name}`, 'ok');
+                updateSagaStage();
+                idx++;
+
+                if (idx >= sg.steps.length) {
+                    clearInterval(timer);
+                    sg.status = 'COMPLETED';
+                    sg.completedSagas++;
+                    addTrace(`Saga terminée avec succès sur les 4 microservices !`, 'ok');
+                    updateSagaStage();
+                }
+            }, 500);
+        };
+
+        function renderSaga() {
+            const sg = state.saga;
+            document.getElementById('pat-controls').innerHTML = `
+                <select id="sg-fail" class="bg-[#090d16] border border-[#1e293b] rounded-lg px-3 py-1.5 text-xs text-white">
+                    <option value="0" ${sg.failAtStep === 0 ? 'selected' : ''}>Scénario : Succès complet (4 étapes)</option>
+                    <option value="2" ${sg.failAtStep === 2 ? 'selected' : ''}>Injecter Échec Étape 3 (Paiement refusé)</option>
+                    <option value="3" ${sg.failAtStep === 3 ? 'selected' : ''}>Injecter Échec Étape 4 (Livraison indisponible)</option>
+                </select>
+                <button onclick="runSagaOrchestration()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer">
+                    Lancer Transaction Saga
+                </button>
+            `;
+            document.getElementById('sg-fail').onchange = e => { sg.failAtStep = parseInt(e.target.value, 10); };
+            updateSagaStage();
+        }
+
+        function updateSagaStage() {
+            const sg = state.saga;
+            setKPIs([
+                { label: 'État Orchestrateur', value: sg.status, color: sg.status === 'COMPLETED' ? 'text-emerald-400' : sg.status === 'ROLLED_BACK' ? 'text-amber-400' : 'text-sky-400' },
+                { label: 'Sagas Validées', value: sg.completedSagas, color: 'text-emerald-400' },
+                { label: 'Sagas Compensées (Rollback)', value: sg.compensatedSagas, color: 'text-rose-400' },
+                { label: 'Verrous Distribués (2PC)', value: '0 (Lock-Free)', color: 'text-indigo-400' }
+            ]);
+
+            const badgeStyles = {
+                PENDING: 'border-[#1e293b] text-slate-400',
+                DONE: 'border-emerald-500 text-emerald-300 bg-emerald-500/10',
+                FAILED: 'border-rose-500 text-rose-300 bg-rose-500/15',
+                COMPENSATED: 'border-amber-500 text-amber-300 bg-amber-500/15'
+            };
+
+            document.getElementById('pat-stage').innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 my-auto">
+                    ${sg.steps.map(s => `
+                        <div class="bg-[#090d16] border-2 ${badgeStyles[s.state]} rounded-xl p-4 flex flex-col justify-between gap-3 transition">
+                            <div>
+                                <div class="text-xs font-bold text-white">${s.name}</div>
+                                <div class="font-mono text-[11px] mt-1 font-bold">${s.state}</div>
+                            </div>
+                            <div class="pt-2 border-t border-[#1e293b] text-[11px] font-mono text-amber-300/90">
+                                ↺ Comp: ${s.comp}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
